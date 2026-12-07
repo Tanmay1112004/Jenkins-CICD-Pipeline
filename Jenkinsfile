@@ -1,55 +1,52 @@
 pipeline {
     agent any
 
-    stages {
-
-        stage('Check Docker') {
-            steps {
-                sh 'docker --version'
-            }
-        }
-
-        stage('Pull Nginx Image') {
-            steps {
-                sh 'docker pull nginx:latest'
-            }
-        }
-
-        stage('Stop Old Container') {
-            steps {
-                sh 'docker rm -f jenkins-nginx || true'
-            }
-        }
-
-        stage('Deploy Nginx') {
-            steps {
-                sh '''
-                docker run -d \
-                --name jenkins-nginx \
-                --restart unless-stopped \
-                -p 8081:80 \
-                nginx:latest
-                '''
-            }
-        }
-
-        stage('Verify Deployment') {
-            steps {
-                sh '''
-                docker ps
-                curl -f http://localhost:8081
-                '''
-            }
-        }
+    tools {
+        maven 'myMaven'
     }
 
-    post {
-        success {
-            echo 'Nginx deployment successful!'
+    stages {
+        stage('Validate Maven') {
+            steps {
+                sh 'mvn --version'
+                sh 'mvn validate'
+            }
         }
 
-        failure {
-            echo 'Pipeline failed. Check Console Output.'
+        stage('Compile Maven') {
+            steps {
+                sh 'mvn compile'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh 'mvn test'
+            }
+        }
+
+        stage('Maven Package') {
+            steps {
+                sh 'mvn package'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh 'mvn deploy'
+            }
+        }
+
+        stage('Maven Run') {
+            steps {
+                sh 'mvn exec:java'
+            }
+        }
+
+        stage('Maven Clean') {
+            steps {
+                sh 'mvn clean'
+            }
         }
     }
 }
